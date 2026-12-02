@@ -29,3 +29,17 @@ test('el normalizado no contiene nombre ni teléfono', () => {
 test('rechaza order_id inválido', () => {
   assert.throws(() => normalizeDropiOrder({ ...row, order_id: 'abc' }));
 });
+
+// Con datos REALES de Dropi (solo lectura, sin datos personales). El archivo es local y no se sube a GitHub.
+import { existsSync, readFileSync } from 'node:fs';
+const realPath = new URL('../fixtures/dropi-real.local.json', import.meta.url);
+test('pedidos reales de Dropi se normalizan', { skip: !existsSync(realPath) }, () => {
+  const rows = JSON.parse(readFileSync(realPath, 'utf8')) as Omit<DropiOrderRow, 'customer_name' | 'customer_phone' | 'payment_method' | 'tracking_code'>[];
+  assert.ok(rows.length > 0);
+  for (const r of rows) {
+    const n = normalizeDropiOrder({ ...r, customer_name: '', customer_phone: '', payment_method: '', tracking_code: '' });
+    assert.equal(n.family, 'delivered');
+    assert.equal(n.currency, 'COP');
+    assert.equal(n.cash_on_delivery, true);
+  }
+});
